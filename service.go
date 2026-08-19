@@ -390,6 +390,10 @@ func (s *XiaohongshuService) ListFeeds(ctx context.Context) (*FeedsListResponse,
 }
 
 func (s *XiaohongshuService) SearchFeeds(ctx context.Context, keyword string, filters ...xiaohongshu.FilterOption) (*FeedsListResponse, error) {
+	return s.SearchFeedsWithLimit(ctx, keyword, 0, filters...)
+}
+
+func (s *XiaohongshuService) SearchFeedsWithLimit(ctx context.Context, keyword string, maxResults int, filters ...xiaohongshu.FilterOption) (*FeedsListResponse, error) {
 	b := newBrowser()
 	defer b.Close()
 
@@ -398,7 +402,7 @@ func (s *XiaohongshuService) SearchFeeds(ctx context.Context, keyword string, fi
 
 	action := xiaohongshu.NewSearchAction(page)
 
-	feeds, err := action.Search(ctx, keyword, filters...)
+	feeds, err := action.SearchWithLimit(ctx, keyword, maxResults, filters...)
 	if err != nil {
 		return nil, err
 	}
@@ -441,6 +445,10 @@ func (s *XiaohongshuService) GetFeedDetailWithConfig(ctx context.Context, feedID
 
 // UserProfile 获取用户信息
 func (s *XiaohongshuService) UserProfile(ctx context.Context, userID, xsecToken, tab string) (*UserProfileResponse, error) {
+	return s.UserProfileWithLimit(ctx, userID, xsecToken, tab, 0)
+}
+
+func (s *XiaohongshuService) UserProfileWithLimit(ctx context.Context, userID, xsecToken, tab string, maxResults int) (*UserProfileResponse, error) {
 	parsed, err := xiaohongshu.ParseProfileTab(tab)
 	if err != nil {
 		return nil, err
@@ -454,7 +462,7 @@ func (s *XiaohongshuService) UserProfile(ctx context.Context, userID, xsecToken,
 
 	action := xiaohongshu.NewUserProfileAction(page)
 
-	result, err := action.UserProfile(ctx, userID, xsecToken, parsed)
+	result, err := action.UserProfileWithLimit(ctx, userID, xsecToken, parsed, maxResults)
 	if err != nil {
 		return nil, err
 	}
@@ -465,7 +473,6 @@ func (s *XiaohongshuService) UserProfile(ctx context.Context, userID, xsecToken,
 	}
 
 	return response, nil
-
 }
 
 // PostCommentToFeed 发表评论到Feed
@@ -652,6 +659,10 @@ func withBrowserPage(fn func(*rod.Page) error) error {
 
 // GetMyProfile 获取当前登录用户的个人信息
 func (s *XiaohongshuService) GetMyProfile(ctx context.Context, tab string) (*UserProfileResponse, error) {
+	return s.GetMyProfileWithLimit(ctx, tab, 0)
+}
+
+func (s *XiaohongshuService) GetMyProfileWithLimit(ctx context.Context, tab string, maxResults int) (*UserProfileResponse, error) {
 	parsed, err := xiaohongshu.ParseProfileTab(tab)
 	if err != nil {
 		return nil, err
@@ -661,7 +672,7 @@ func (s *XiaohongshuService) GetMyProfile(ctx context.Context, tab string) (*Use
 
 	err = withBrowserPage(func(page *rod.Page) error {
 		action := xiaohongshu.NewUserProfileAction(page)
-		result, err = action.GetMyProfileViaSidebar(ctx, parsed)
+		result, err = action.GetMyProfileViaSidebarWithLimit(ctx, parsed, maxResults)
 		return err
 	})
 

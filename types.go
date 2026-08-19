@@ -55,8 +55,9 @@ type FeedDetailRequest struct {
 }
 
 type SearchFeedsRequest struct {
-	Keyword string                   `json:"keyword" binding:"required"`
-	Filters xiaohongshu.FilterOption `json:"filters,omitempty"`
+	Keyword    string                   `json:"keyword" binding:"required"`
+	MaxResults int                      `json:"max_results,omitempty" binding:"omitempty,min=1,max=50"`
+	Filters    xiaohongshu.FilterOption `json:"filters,omitempty"`
 }
 
 // FeedDetailResponse Feed详情响应
@@ -99,9 +100,10 @@ type ReplyCommentResponse struct {
 
 // UserProfileRequest 用户主页请求
 type UserProfileRequest struct {
-	UserID    string `json:"user_id" binding:"required"`
-	XsecToken string `json:"xsec_token" binding:"required"`
-	Tab       string `json:"tab,omitempty"`
+	UserID     string `json:"user_id" binding:"required"`
+	XsecToken  string `json:"xsec_token" binding:"required"`
+	Tab        string `json:"tab,omitempty"`
+	MaxResults int    `json:"max_results,omitempty" binding:"omitempty,min=1,max=50"`
 }
 
 // LikeFeedRequest 点赞/取消点赞请求

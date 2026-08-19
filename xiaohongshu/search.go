@@ -88,21 +88,28 @@ type SearchAction struct {
 }
 
 func NewSearchAction(page *rod.Page) *SearchAction {
-	pp := page.Timeout(60 * time.Second)
+	pp := page.Timeout(90 * time.Second)
 
 	return &SearchAction{page: pp}
 }
 
 func (s *SearchAction) Search(ctx context.Context, keyword string, filters ...FilterOption) ([]Feed, error) {
+	return s.SearchWithLimit(ctx, keyword, 0, filters...)
+}
+
+// SearchWithLimit searches notes and, when maxResults is positive, scrolls the
+// result page to collect additional lazy-loaded batches. A zero limit preserves
+// the historical Search behavior and returns the first batch only.
+func (s *SearchAction) SearchWithLimit(ctx context.Context, keyword string, maxResults int, filters ...FilterOption) ([]Feed, error) {
 	// 先校验筛选取值，必须在导航之前——写错的值不该先向平台发一次请求再报错。
 	pending, err := collectFilters(filters)
 	if err != nil {
 		return nil, err
 	}
 
-	// 注意 .Context(ctx) 会替换掉 NewSearchAction 里设的 60s deadline，必须在其后重新 Timeout，
+	// 注意 .Context(ctx) 会替换掉 NewSearchAction 里设的 deadline，必须在其后重新 Timeout，
 	// 否则搜索页不 stable 时 MustWaitStable/MustWait 会永久挂起（无 deadline 可依赖）。
-	page := s.page.Context(ctx).Timeout(60 * time.Second)
+	page := s.page.Context(ctx).Timeout(90 * time.Second)
 
 	searchURL := makeSearchURL(keyword)
 	page.MustNavigate(searchURL)
@@ -140,7 +147,25 @@ func (s *SearchAction) Search(ctx context.Context, keyword string, filters ...Fi
 		waitFeedsChanged(page, before, 15*time.Second)
 	}
 
-	result := page.MustEval(`() => {
+	feeds, err := readSearchFeeds(page)
+	if err != nil {
+		return nil, err
+	}
+	if maxResults <= 0 {
+		return onlyNotes(feeds), nil
+	}
+
+	return collectLazyLoadedFeeds(ctx, page, onlyNotes(feeds), maxResults, func() ([]Feed, error) {
+		next, err := readSearchFeeds(page)
+		if err != nil {
+			return nil, err
+		}
+		return onlyNotes(next), nil
+	})
+}
+
+func readSearchFeeds(page *rod.Page) ([]Feed, error) {
+	value, err := page.Eval(`() => {
 		if (window.__INITIAL_STATE__ &&
 		    window.__INITIAL_STATE__.search &&
 		    window.__INITIAL_STATE__.search.feeds) {
@@ -151,7 +176,11 @@ func (s *SearchAction) Search(ctx context.Context, keyword string, filters ...Fi
 			}
 		}
 		return "";
-	}`).String()
+	}`)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read search feeds: %w", err)
+	}
+	result := value.Value.Str()
 
 	if result == "" {
 		return nil, errors.ErrNoFeeds
@@ -162,7 +191,7 @@ func (s *SearchAction) Search(ctx context.Context, keyword string, filters ...Fi
 		return nil, fmt.Errorf("failed to unmarshal feeds: %w", err)
 	}
 
-	return onlyNotes(feeds), nil
+	return feeds, nil
 }
 
 // feedIDsJS 读当前结果集的 id 列表，用来判断数据有没有换一批。

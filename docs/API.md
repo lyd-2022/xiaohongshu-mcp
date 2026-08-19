@@ -353,11 +353,12 @@ GET /api/v1/feeds/list
 
 **请求方式一：GET**
 ```
-GET /api/v1/feeds/search?keyword=搜索关键词
+GET /api/v1/feeds/search?keyword=搜索关键词&max_results=30
 ```
 
 **查询参数:**
 - `keyword` (string, required): 搜索关键词
+- `max_results` (integer, optional): 最多返回多少条笔记，范围 `1-50`；不传时保持首批结果行为
 
 **请求方式二：POST（支持高级筛选）**
 ```
@@ -369,6 +370,7 @@ Content-Type: application/json
 ```json
 {
   "keyword": "搜索关键词",
+  "max_results": 30,
   "filters": {
     "sort_by": "综合",
     "note_type": "不限",
@@ -583,13 +585,17 @@ Content-Type: application/json
 ```json
 {
   "user_id": "64f1a2b3c4d5e6f7a8b9c0d1",
-  "xsec_token": "security_token_here"
+  "xsec_token": "security_token_here",
+  "tab": "fav",
+  "max_results": 30
 }
 ```
 
 **请求参数说明:**
 - `user_id` (string, required): 用户ID
 - `xsec_token` (string, required): 安全令牌
+- `tab` (string, optional): `note`（默认）| `fav` | `liked`
+- `max_results` (integer, optional): 最多返回多少条笔记，范围 `1-50`；不传时保持首批结果行为
 
 **响应**
 ```json

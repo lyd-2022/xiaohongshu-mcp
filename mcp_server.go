@@ -40,8 +40,9 @@ type PublishVideoArgs struct {
 
 // SearchFeedsArgs 搜索内容的参数
 type SearchFeedsArgs struct {
-	Keyword string       `json:"keyword" jsonschema:"搜索关键词"`
-	Filters FilterOption `json:"filters,omitempty" jsonschema:"筛选选项"`
+	Keyword    string       `json:"keyword" jsonschema:"搜索关键词"`
+	MaxResults int          `json:"max_results,omitempty" jsonschema:"最多返回多少条笔记，范围 1-50；不填时只返回首批结果"`
+	Filters    FilterOption `json:"filters,omitempty" jsonschema:"筛选选项"`
 }
 
 // FilterOption 筛选选项结构体
@@ -66,14 +67,16 @@ type FeedDetailArgs struct {
 
 // UserProfileArgs 获取用户主页的参数
 type UserProfileArgs struct {
-	UserID    string `json:"user_id" jsonschema:"小红书用户ID，从Feed列表获取"`
-	XsecToken string `json:"xsec_token" jsonschema:"访问令牌，从Feed列表的xsecToken字段获取"`
-	Tab       string `json:"tab,omitempty" jsonschema:"主页 tab: note(笔记,默认)|fav(收藏)|liked(点赞)。收藏和点赞可能被对方设为不公开"`
+	UserID     string `json:"user_id" jsonschema:"小红书用户ID，从Feed列表获取"`
+	XsecToken  string `json:"xsec_token" jsonschema:"访问令牌，从Feed列表的xsecToken字段获取"`
+	Tab        string `json:"tab,omitempty" jsonschema:"主页 tab: note(笔记,默认)|fav(收藏)|liked(点赞)。收藏和点赞可能被对方设为不公开"`
+	MaxResults int    `json:"max_results,omitempty" jsonschema:"最多返回多少条笔记，范围 1-50；不填时只返回首批结果"`
 }
 
 // MyProfileArgs 我的主页参数
 type MyProfileArgs struct {
-	Tab string `json:"tab,omitempty" jsonschema:"主页 tab: note(笔记,默认)|fav(收藏)|liked(点赞)"`
+	Tab        string `json:"tab,omitempty" jsonschema:"主页 tab: note(笔记,默认)|fav(收藏)|liked(点赞)"`
+	MaxResults int    `json:"max_results,omitempty" jsonschema:"最多返回多少条笔记，范围 1-50；不填时只返回首批结果"`
 }
 
 // PostCommentArgs 发表评论的参数
@@ -341,9 +344,10 @@ func registerTools(server *mcp.Server, appServer *AppServer) {
 		},
 		withPanicRecovery("user_profile", func(ctx context.Context, req *mcp.CallToolRequest, args UserProfileArgs) (*mcp.CallToolResult, any, error) {
 			argsMap := map[string]interface{}{
-				"user_id":    args.UserID,
-				"xsec_token": args.XsecToken,
-				"tab":        args.Tab,
+				"user_id":     args.UserID,
+				"xsec_token":  args.XsecToken,
+				"tab":         args.Tab,
+				"max_results": args.MaxResults,
 			}
 			result := appServer.handleUserProfile(ctx, argsMap)
 			return convertToMCPResult(result), nil, nil
@@ -479,7 +483,7 @@ func registerTools(server *mcp.Server, appServer *AppServer) {
 			},
 		},
 		withPanicRecovery("get_my_profile", func(ctx context.Context, req *mcp.CallToolRequest, args MyProfileArgs) (*mcp.CallToolResult, any, error) {
-			result := appServer.handleGetMyProfile(ctx, args.Tab)
+			result := appServer.handleGetMyProfile(ctx, args.Tab, args.MaxResults)
 			return convertToMCPResult(result), nil, nil
 		}),
 	)
