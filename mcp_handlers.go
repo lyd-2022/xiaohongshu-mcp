@@ -315,7 +315,17 @@ func (s *AppServer) handleSearchFeeds(ctx context.Context, args SearchFeedsArgs)
 		Location:    args.Filters.Location,
 	}
 
-	result, err := s.xiaohongshuService.SearchFeeds(ctx, args.Keyword, filter)
+	if args.MaxResults < 0 || args.MaxResults > xiaohongshu.MaxPageResults {
+		return &MCPToolResult{
+			Content: []MCPContent{{
+				Type: "text",
+				Text: "搜索Feeds失败: max_results 必须是 1 到 50 的整数",
+			}},
+			IsError: true,
+		}
+	}
+
+	result, err := s.xiaohongshuService.SearchFeedsWithLimit(ctx, args.Keyword, args.MaxResults, filter)
 	if err != nil {
 		return &MCPToolResult{
 			Content: []MCPContent{{
@@ -490,8 +500,18 @@ func (s *AppServer) handleUserProfile(ctx context.Context, args map[string]any) 
 	logrus.Infof("MCP: 获取用户主页 - User ID: %s", userID)
 
 	tab, _ := args["tab"].(string)
+	maxResults, _ := args["max_results"].(int)
+	if maxResults < 0 || maxResults > xiaohongshu.MaxPageResults {
+		return &MCPToolResult{
+			Content: []MCPContent{{
+				Type: "text",
+				Text: "获取用户主页失败: max_results 必须是 1 到 50 的整数",
+			}},
+			IsError: true,
+		}
+	}
 
-	result, err := s.xiaohongshuService.UserProfile(ctx, userID, xsecToken, tab)
+	result, err := s.xiaohongshuService.UserProfileWithLimit(ctx, userID, xsecToken, tab, maxResults)
 	if err != nil {
 		return &MCPToolResult{
 			Content: []MCPContent{{
@@ -724,10 +744,20 @@ func (s *AppServer) handleReplyComment(ctx context.Context, args map[string]inte
 }
 
 // handleGetMyProfile 获取当前登录用户主页
-func (s *AppServer) handleGetMyProfile(ctx context.Context, tab string) *MCPToolResult {
-	logrus.Infof("MCP: 获取我的主页 tab=%s", tab)
+func (s *AppServer) handleGetMyProfile(ctx context.Context, tab string, maxResults int) *MCPToolResult {
+	logrus.Infof("MCP: 获取我的主页 tab=%s max_results=%d", tab, maxResults)
 
-	result, err := s.xiaohongshuService.GetMyProfile(ctx, tab)
+	if maxResults < 0 || maxResults > xiaohongshu.MaxPageResults {
+		return &MCPToolResult{
+			Content: []MCPContent{{
+				Type: "text",
+				Text: "获取我的主页失败: max_results 必须是 1 到 50 的整数",
+			}},
+			IsError: true,
+		}
+	}
+
+	result, err := s.xiaohongshuService.GetMyProfileWithLimit(ctx, tab, maxResults)
 	if err != nil {
 		return &MCPToolResult{
 			Content: []MCPContent{{
